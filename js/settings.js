@@ -120,7 +120,7 @@ function syncControls() {
 
   // avatar previews
   const av = avatarById(s.avatar.character);
-  $("#opacityPreview").innerHTML = ghostSVG(av);
+  $("#opacityPreview").innerHTML = ghostSVG(av, "back"); // shows how it looks in-game
   $("#opacityPreview").style.opacity = s.avatar.opacity / 100;
   $("#charBig").innerHTML = ghostSVG(av);
   $("#charBig").style.opacity = Math.max(s.avatar.opacity, 60) / 100;

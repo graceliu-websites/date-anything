@@ -275,9 +275,10 @@ function updateBillboards() {
     const float = Math.sin(state.t * 2.2) * 6;
     const lean = state.moving ? 4 : 0;
     g.style.opacity = S.avatar.opacity / 100;
-    g.style.width = "110px"; g.style.height = "140px";
+    // drawn at 3x size then scaled down, so it stays crisp when the camera is close
+    g.style.width = "330px"; g.style.height = "420px";
     g.style.transform =
-      `translate3d(${p.x - 55}px, ${-100 + float - 70}px, ${p.z}px) rotateY(${-yawDeg}deg) rotateZ(${lean}deg)`;
+      `translate3d(${p.x - 165}px, ${-100 + float - 210}px, ${p.z}px) rotateY(${-yawDeg}deg) rotateZ(${lean}deg) scale(${1 / 3})`;
     place(state.shadow, p.x, -1, p.z, 90, 50, 0, 90);
     state.shadow.style.opacity = (S.avatar.opacity / 100) * 0.6;
   }
@@ -287,7 +288,7 @@ function updateBillboards() {
   });
 }
 function setGhostLook() {
-  state.ghost.innerHTML = ghostSVG(avatarById(Settings.current.avatar.character));
+  state.ghost.innerHTML = ghostSVG(avatarById(Settings.current.avatar.character), "back");
 }
 
 /* ---------- interaction ---------- */

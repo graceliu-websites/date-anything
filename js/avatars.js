@@ -1,6 +1,7 @@
 /* =========================================================
    AVATAR ARTWORK  (soft, rounded "vinyl toy" style)
-   ghostSVG(avatar) returns an SVG string for any entry in AVATARS
+   ghostSVG(avatar) returns the cute front view for any entry in AVATARS;
+   ghostSVG(avatar, "back") returns the see-through back view used in-game.
    (js/data.js). Used by the in-game avatar AND the settings previews.
    Every drawing shares one 100 x 128 canvas so they swap cleanly.
 
@@ -25,7 +26,8 @@ function shade(hex, p) {
   return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
-function ghostSVG(av) {
+function ghostSVG(av, view = "front") {
+  if (view === "back") return backSVG(av);   // in-game silhouette (see bottom of file)
   // every SVG gets its own id prefix so gradients don't clash on the page
   const ctx = { id: "av" + _avatarUid++, defs: [], grads: {} };
   const kind = av.kind || "ghost";
@@ -109,8 +111,8 @@ function drawGhost(ctx, av) {
           <ellipse cx="58" cy="15" rx="9" ry="6.5" ${soft(ctx, a)} transform="rotate(22 58 15)"/><circle cx="50" cy="16" r="4.2" ${soft(ctx, a)}/>`,
     ears: `<path d="M26 32Q22 5 34 8Q41 11 45 16Z" ${soft(ctx, c)}/><path d="M74 32Q78 5 66 8Q59 11 55 16Z" ${soft(ctx, c)}/>
            <path d="M29 24Q27 12 34 14Q38 16 40 18Z" fill="${shade(a, 0.55)}"/><path d="M71 24Q73 12 66 14Q62 16 60 18Z" fill="${shade(a, 0.55)}"/>`,
-    wizard: `<path d="M27 26Q40 22 50 -3Q53 -6 55 -2Q62 18 74 26Q50 33 27 26Z" ${soft(ctx, a)}/>
-             <ellipse cx="50" cy="27" rx="28" ry="5.5" ${soft(ctx, shade(a, -0.1))}/><path d="M51 8l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4z" fill="#fff6b0"/>`
+    wizard: `<path d="M28 21Q28 8 40 4Q48 1 51-4Q53-6 55-3Q58 4 62 6Q72 10 72 21Q50 25 28 21Z" ${soft(ctx, a)}/>
+             <ellipse cx="50" cy="21" rx="30" ry="5.5" ${soft(ctx, shade(a, -0.1))}/><path d="M50 7l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4z" fill="#fff6b0"/>`
   };
   return `
     <path d="${shape}" fill="#fff" opacity=".7" filter="url(#${ctx.id}-glow)"/>
@@ -249,4 +251,108 @@ const CHIBI = {
     <ellipse cx="62" cy="55" rx="8" ry="10.5" fill="${grad(ctx, a.fur)}" transform="rotate(-28 62 55)"/>
     ${sheen(ctx)}
     ${face(ctx, { sclera: true, nose: a.fur })}`
+};
+
+/* =========================================================
+   BACK-VIEW SILHOUETTES (what you see in-game, walking away)
+   Flat pastel shapes + white outlines + soft white glow, like a
+   see-through "ghost" of the character. The Opacity setting fades it.
+   ========================================================= */
+const LAV = "#a996f2";
+function mix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+function backSVG(av) {
+  const id = "bk" + _avatarUid++;
+  const kind = av.kind || "ghost";
+  const main = av.hair || av.fur || av.accent;
+  const T = {
+    light: shade(mix(av.outfit || av.color || main, LAV, 0.7), 0.7),
+    mid: shade(mix(main, LAV, 0.55), 0.3),
+    clear: shade(LAV, 0.82)
+  };
+  const L = (d, tone = T.light, extra = "") =>
+    `<path d="${d}" fill="${tone}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+  const line = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const body = (BACK[kind] || BACK.girl)(L, line, T, av);
+  return `<svg viewBox="0 -6 100 128" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="${id}-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="2.2" result="b"/>
+      <feFlood flood-color="#ffffff" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g filter="url(#${id}-glow)">${body}</g></svg>`;
+}
+
+/* shared back-view shapes */
+const B_LEGS = "M40 96h8.5v17.5q0 3-4.25 3t-4.25-3zM51.5 96H60v17.5q0 3-4.25 3t-4.25-3z";
+const B_BEAN = "M37 70Q50 65 63 70Q69 86 66 102Q50 108 34 102Q31 86 37 70Z";
+const B_ARMS = "M35 74Q24 82 20 92Q22 96 26 94Q31 86 37 82ZM65 74Q76 82 80 92Q78 96 74 94Q69 86 63 82Z";
+const B_HEAD = "M19 45a31 29 0 1 0 62 0a31 29 0 1 0-62 0Z";
+const B_KNOT = "M50 72l-7-4v8zM50 72l7-4v8z";
+
+const BACK = {
+  ghost: (L, line, T, av) => {
+    const extra = {
+      none: "",
+      bow: L("M50 16q-14-11-16 0q2 10 16 0q14 10 16 0q-2-11-16 0Z", T.mid),
+      ears: L("M26 32Q22 5 34 8Q41 11 45 16ZM74 32Q78 5 66 8Q59 11 55 16Z", T.mid),
+      wizard: L("M28 21Q28 8 40 4Q48 1 51-4Q53-6 55-3Q58 4 62 6Q72 10 72 21Q50 25 28 21Z", T.mid) + L("M20 21a30 5.5 0 1 0 60 0a30 5.5 0 1 0-60 0Z", T.mid)
+    };
+    return L("M50 9C31 9 23 27 23 50C23 72 18 88 13 104Q19 112 27 106Q34 112 42 106Q50 112 58 106Q66 112 73 106Q81 112 87 104C82 88 77 72 77 50C77 27 69 9 50 9Z", T.light) +
+      L("M24 60Q15 66 15 74Q19 77 24 72ZM76 60Q85 66 85 74Q81 77 76 72Z", T.light) +
+      (extra[av.hat] || "") + line("M38 92q4-10 2-20M62 92q-4-10-2-20");
+  },
+
+  girl: (L, line, T) =>
+    L(B_LEGS) + L("M38 70Q50 65 62 70Q70 86 74 100Q50 108 26 100Q30 86 38 70Z") + L(B_ARMS) +
+    L("M17 46Q15 13 50 11Q85 13 83 46Q86 62 80 70Q82 76 75 77Q70 80 64 76Q57 81 50 77Q43 81 36 76Q30 80 25 77Q18 76 20 70Q14 62 17 46Z", T.mid) +
+    L("M50 30Q38 18 31 23Q28 32 36 36Q44 36 50 30Q56 36 64 36Q72 32 69 23Q62 18 50 30Z") +
+    L("M50 30Q44 40 39 50L44 51 50 36 56 51 61 50Q56 40 50 30Z") +
+    L("M46.5 30a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"),
+
+  boy: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN) + L(B_ARMS) +
+    line("M41 71 57 86M59 71 43 86") +
+    L("M38 76Q50 72 62 76L63 96Q50 100 37 96Z") + line("M41 84H59") +
+    L("M19 50a4.5 5.5 0 1 0 9 0a4.5 5.5 0 1 0-9 0ZM72 50a4.5 5.5 0 1 0 9 0a4.5 5.5 0 1 0-9 0Z") +
+    L("M19 46Q17 13 50 12Q83 13 81 46Q82 58 76 66Q70 62 64 68Q57 63 50 69Q43 63 36 68Q30 62 24 66Q18 58 19 46Z", T.mid) +
+    line("M50 16Q47 22 50 28"),
+
+  fairy: (L, line, T) =>
+    L(B_LEGS) + L("M38 70Q50 65 62 70Q66 80 72 92Q66 99 60 94Q56 102 50 96Q44 102 40 94Q34 99 28 92Q34 80 38 70Z") + L(B_ARMS) +
+    L("M17 46Q15 13 50 11Q85 13 83 46Q87 70 79 84Q70 88 64 82Q57 88 50 83Q43 88 36 82Q30 88 21 84Q13 70 17 46Z", T.mid) +
+    [27, 37, 50, 63, 73].map((x, i) => L(`M${x - 4} ${[24, 16, 13, 16, 24][i]}a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z`)).join("") +
+    `<g opacity=".7">${L("M50 74Q26 44 12 56Q8 74 30 78Q42 79 50 74Z", T.clear)}${L("M50 74Q74 44 88 56Q92 74 70 78Q58 79 50 74Z", T.clear)}
+      ${L("M50 76Q30 84 26 98Q34 104 42 94Q48 86 50 76Z", T.clear)}${L("M50 76Q70 84 74 98Q66 104 58 94Q52 86 50 76Z", T.clear)}</g>`,
+
+  elf: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN) + line("M35 90H65") + L(B_ARMS) +
+    L("M23 42Q9 29 6 33Q8 46 24 55ZM77 42Q91 29 94 33Q92 46 76 55Z") +
+    L("M20 44Q19 16 50 15Q81 16 80 44Q81 58 75 66Q69 62 63 67Q56 62 50 68Q44 62 37 67Q31 62 25 66Q19 58 20 44Z", T.mid) +
+    `<g transform="translate(96 2) scale(-.92 .92)">${L("M19 36Q20 9 50 7Q73 7 82 20Q92 19 96 30Q93 37 85 32Q82 34 81 36Q50 26 19 36Z", T.mid)}${L("M90.5 31a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0Z")}</g>`,
+
+  corgi: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) +
+    L("M43 99a7 5.5 0 1 0 14 0a7 5.5 0 1 0-14 0Z") + L(B_KNOT) +
+    L("M24 40Q14 9 25 8Q36 9 45 22ZM76 40Q86 9 75 8Q64 9 55 22Z", T.mid) + L(B_HEAD, T.mid) + line("M50 18Q47 24 50 30"),
+
+  cat: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) + line("M36 72Q50 77 64 72") +
+    L("M24 40Q14 13 25 12Q36 13 45 22ZM76 40Q86 13 75 12Q64 13 55 22Z", T.mid) + L(B_HEAD, T.mid) +
+    line("M40 22q4 5 3 10M50 20v11M60 22q-4 5-3 10") +
+    `<path d="M50 100Q52 84 66 82Q75 80 72 70" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+     <path d="M50 100Q52 84 66 82Q75 80 72 70" fill="none" stroke="${T.mid}" stroke-width="5" stroke-linecap="round"/>`,
+
+  rabbit: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) + L(B_KNOT) +
+    L("M30 9a8.5 20 -10 1 0 17 0a8.5 20 -10 1 0-17 0ZM53 9a8.5 20 10 1 0 17 0a8.5 20 10 1 0-17 0Z", T.mid) +
+    L(B_HEAD, T.mid) + L("M43 99a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z"),
+
+  panda: (L, line, T) =>
+    L(B_LEGS, T.mid) + L(B_BEAN) + L(B_ARMS, T.mid) + L(B_KNOT, T.mid) +
+    L("M15.5 22a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0ZM65.5 22a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0Z", T.mid) +
+    L(B_HEAD) + L("M45 99a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z")
 };

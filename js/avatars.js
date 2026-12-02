@@ -1,19 +1,20 @@
 /* =========================================================
-   AVATAR ARTWORK  (simple hand-drawn comic-strip style)
-   ghostSVG(avatar) returns the front view for any entry in AVATARS;
-   ghostSVG(avatar, "back") returns the see-through back view used in-game.
+   AVATAR ARTWORK  (follows the team's hand-drawn template)
+   ghostSVG(avatar)          → front view (character select)
+   ghostSVG(avatar, "back")  → see-through back view used in-game
    Every drawing shares one 100 x 128 canvas so they swap cleanly.
 
-   Style rules (keep these if you add characters):
-   - flat colours + one thin, warm-brown ink outline
-   - small dot eyes, a single-line smile, a tiny nose line
-   - wide, gently squared heads (not perfect circles)
-   - arms and legs are simple outlined strokes, chunky shoes
+   Template rules (keep these if you add characters):
+   GHOST         tall bell shape, wavy hem, oval eyes, little "o" mouth, no arms
+   HUMAN/ANIMAL  chubby-cheek "bun" head (narrow dome, cheeks bulge low,
+                 flat bottom), short brows, oval eyes, button nose, no mouth,
+                 pear-shaped body, mitten arms, stubby legs
+   Bows always sit centred on top of the head, front and back.
    ========================================================= */
 
 const SKIN = "#ffdcc4";
-const INKC = "#4a3833";
-const BLUSH = "#f4a3a3";
+const INKC = "#3f302c";
+const BLUSH = "#f6a9a9";
 let _avatarUid = 0;
 
 /* lighten (p > 0) or darken (p < 0) a hex colour */
@@ -26,174 +27,175 @@ function shade(hex, p) {
 }
 
 function ghostSVG(av, view = "front") {
-  if (view === "back") return backSVG(av);   // in-game silhouette (see bottom of file)
+  if (view === "back") return backSVG(av);
   const kind = av.kind || "ghost";
   const body = kind === "ghost" ? drawGhost(av) : (CHIBI[kind] || CHIBI.girl)(av);
   return `<svg viewBox="0 -6 100 128" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 }
 
 /* ---------- drawing helpers ---------- */
-const INK = `stroke="${INKC}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
+const INK = `stroke="${INKC}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
 const F = (d, fill, extra = "") =>
-  `<path d="${d}" fill="${fill}" ${extra.includes("stroke-width") ? INK.replace(/stroke-width="[^"]*"/, "") : INK} ${extra}/>`;          // filled shape + ink
-const P = (d, fill) => `<path d="${d}" fill="${fill}"/>`;                                        // filled, no ink
-const line = (d, w = 1.6, c = INKC) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  `<path d="${d}" fill="${fill}" ${extra.includes("stroke-width") ? INK.replace(/stroke-width="[^"]*"/, "") : INK} ${extra}/>`;
+const P = (d, fill, extra = "") => `<path d="${d}" fill="${fill}" ${extra}/>`;
+const line = (d, w = 1.8, c = INKC) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ell = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
-/* outlined arm/leg: thick ink stroke with a colour stroke on top */
-const limb = (d, color) =>
-  `<path d="${d}" fill="none" stroke="${INKC}" stroke-width="7.4" stroke-linecap="round"/>` +
-  `<path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`;
 
-/* wide, softly squared head (wider than tall, fuller cheeks) */
-const HEAD = "M21 42C21 25 34 17 50 17C66 17 79 25 79 42C79 57 69 67 50 67C31 67 21 57 21 42Z";
-const EARS = F("M23 37Q15 36 15 43Q15 50 23 50", SKIN) + F("M77 37Q85 36 85 43Q85 50 77 50", SKIN);
-const ARMS = (c) => limb("M39 70Q33 77 32 86", c) + limb("M61 70Q67 77 68 86", c);
-const LEGS = (leg, shoe) =>
-  limb("M45 92V107", leg) + limb("M55 92V107", leg) +
-  F("M37 110Q37 105 44 105Q49 105 49 110Q49 113 43 113Q37 113 37 110Z", shoe) +
-  F("M51 110Q51 105 56 105Q63 105 63 110Q63 113 57 113Q51 113 51 110Z", shoe);
-const TORSO = "M39 66H61Q65 78 65 92Q50 96 35 92Q35 78 39 66Z";
+/* ---------- shared shapes (used by BOTH front and back views) ---------- */
+// chubby-cheek bun head: narrower dome on top, cheeks bulge out low, flat bottom
+const HEAD = "M50 16C33 16 24 26 23 37C19 43 17.5 50 18.5 56C19.5 62 25 65 33 65H67C75 65 80.5 62 81.5 56C82.5 50 81 43 77 37C76 26 67 16 50 16Z";
+const TORSO = "M36 63C33 72 31 82 31 91C31 96 34 98.5 38 98.5H62C66 98.5 69 96 69 91C69 82 67 72 64 63Z";
+const ARM_L = "M37 67C30 72 25 81 23.5 89C23 93.5 27.5 95 30 91.5C32 85 35 79 39 75Z";
+const ARM_R = "M63 67C70 72 75 81 76.5 89C77 93.5 72.5 95 70 91.5C68 85 65 79 61 75Z";
+const LEG_L = "M37.5 95V106C37.5 110 39.5 112 43.5 112H45.5C48 112 49 110.5 49 108V95Z";
+const LEG_R = "M51 95V108C51 110.5 52 112 54.5 112H56.5C60.5 112 62.5 110 62.5 106V95Z";
+const FOOT_L = "M37.5 105.5V106C37.5 110 39.5 112 43.5 112H45.5C48 112 49 110.5 49 108V105.5Z";
+const FOOT_R = "M51 105.5V108C51 110.5 52 112 54.5 112H56.5C60.5 112 62.5 110 62.5 106V105.5Z";
+// tall bell ghost with a soft wavy hem
+const GHOST = "M50 10C34 10 26.5 23 26 41C25.5 61 21 80 14 98C16 103 21 103.5 25 100C30 96 34 96.5 38 100.5C42 104 46 104 50 100.5C54 97 58 97 62 100.5C66 104 70 104 75 100C79 96.5 84 97 86 98C79 80 74.5 61 74 41C73.5 23 66 10 50 10Z";
+// the one shared bow (Bijou + Poppy), centred at (cx, cy)
+const bowPath = (cx, cy) =>
+  `M${cx} ${cy}C${cx - 4} ${cy - 5} ${cx - 11} ${cy - 11} ${cx - 12} ${cy - 4}C${cx - 12.5} ${cy + 2} ${cx - 5} ${cy + 3} ${cx} ${cy}Z` +
+  `M${cx} ${cy}C${cx + 4} ${cy - 5} ${cx + 11} ${cy - 11} ${cx + 12} ${cy - 4}C${cx + 12.5} ${cy + 2} ${cx + 5} ${cy + 3} ${cx} ${cy}Z`;
+const BOW_Y_GHOST = 11, BOW_Y_HEAD = 13;
+// Mochi's cat ears sit in the same spot as the bows
+const GHOST_EARS = "M37 17C33 9 33 3 38 2.5C42 3 45 8 46 12ZM63 17C67 9 67 3 62 2.5C58 3 55 8 54 12Z";
+const WIZARD_HAT = "M29 20Q29 8 40 4Q48 1 51-4Q53-6 55-3Q58 4 62 6Q71 10 71 20Q50 24 29 20Z";
+const KERCHIEF = "M38 63Q50 68.5 62 63Q57 72 50 76Q43 72 38 63Z";
 
-/* faces */
-function humanFace() {
-  return P(ell(34, 53, 4.2, 2.3), BLUSH) + P(ell(66, 53, 4.2, 2.3), BLUSH) +
-    P(ell(42, 45, 2, 2.6), INKC) + P(ell(58, 45, 2, 2.6), INKC) +
-    line("M49.5 48.5q2.2 1.4 0 2.8", 1.4) + line("M44 55.5q6 4.2 12 0");
+/* ---------- faces ---------- */
+// brows + oval eyes + button nose (template) + soft blush
+function face(o = {}) {
+  const eye = (x) => o.white
+    ? F(ell(x, 48, 3.3, 4.2), "#fff", 'stroke-width="1.2"') + P(ell(x, 48.6, 2, 3), INKC)
+    : P(ell(x, 48, 2.3, 3.4), INKC);
+  return P(ell(30.5, 56, 4.4, 2.5), BLUSH, 'opacity=".7"') + P(ell(69.5, 56, 4.4, 2.5), BLUSH, 'opacity=".7"') +
+    line(`M35.5 40.5Q39.5 39 44 40.3M56 40.3Q60.5 39 64.5 40.5`, 1.8, o.brow || INKC) +
+    eye(40) + eye(60) +
+    P(ell(50, 55.5, o.noseW || 3.4, o.noseH || 2.6), o.nose || INKC);
 }
-function animalFace(nose = INKC, eyes = "dot") {
-  const eye = (x) => eyes === "white"
-    ? F(ell(x, 44, 3.2, 3.6), "#fff", 'stroke-width="1.2"') + P(ell(x, 44.6, 1.7, 2.2), INKC)
-    : P(ell(x, 44, 2, 2.6), INKC);
-  return P(ell(33, 52, 4, 2.2), BLUSH) + P(ell(67, 52, 4, 2.2), BLUSH) + eye(42) + eye(58) +
-    F("M47.5 49.5Q50 48.4 52.5 49.5Q51.8 52 50 52.6Q48.2 52 47.5 49.5Z", nose, 'stroke-width="1"') +
-    line("M50 52.6V54M46 54.5q2 2 4 0q2 2 4 0", 1.4);
-}
-const kerchief = (c) => F("M38 66Q50 71 62 66Q57 75 50 79Q43 75 38 66Z", c) + line("M42 68.5l3 3M48 70l3 3M54 69l3 3", 1.2, "#fff");
 
 /* ---------- blanket ghosts ---------- */
 function drawGhost(av) {
   const c = av.color, a = av.accent;
   const hats = {
     none: "",
-    bow: F("M50 15Q41 6 38 11Q37 19 50 15Z", a) + F("M50 15Q59 6 62 11Q63 19 50 15Z", a) + F(ell(50, 15, 2.6, 2.6), a),
-    ears: F("M29 30Q24 9 33 9Q39 11 44 19Z", c) + F("M71 30Q76 9 67 9Q61 11 56 19Z", c) +
-          P("M31 24Q29 14 33 14Q37 15 39 19Z", shade(a, 0.5)) + P("M69 24Q71 14 67 14Q63 15 61 19Z", shade(a, 0.5)),
-    wizard: F("M28 21Q28 8 40 4Q48 1 51-4Q53-6 55-3Q58 4 62 6Q72 10 72 21Q50 25 28 21Z", a) +
-            F(ell(50, 21, 30, 5), shade(a, -0.1)) + P("M50 7l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4z", "#fff6b0")
+    bow: F(bowPath(50, BOW_Y_GHOST), a) + F(ell(50, BOW_Y_GHOST, 2.6, 2.6), a),
+    ears: F(GHOST_EARS, c) + P("M39 14C36.5 9 37 5.5 39 5.5C41 6 43 9 43.5 12ZM61 14C63.5 9 63 5.5 61 5.5C59 6 57 9 56.5 12Z", shade(a, 0.45)),
+    wizard: F(WIZARD_HAT, a) + F(ell(50, 20, 29, 4.8), shade(a, -0.1)) + P("M50 7l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4z", "#fff6b0")
   };
-  return F("M50 9C31 9 23 27 23 50C23 72 18 88 13 104Q19 112 27 106Q34 112 42 106Q50 112 58 106Q66 112 73 106Q81 112 87 104C82 88 77 72 77 50C77 27 69 9 50 9Z", c) +
-    F("M24 62Q15 66 16 74Q20 76 24 71", c) + F("M76 62Q85 66 84 74Q80 76 76 71", c) +
-    (hats[av.hat] || "") +
-    P(ell(37, 58, 4.2, 2.3), BLUSH) + P(ell(63, 58, 4.2, 2.3), BLUSH) +
-    P(ell(42, 50, 2.2, 2.8), INKC) + P(ell(58, 50, 2.2, 2.8), INKC) + line("M45 58q5 3.6 10 0");
+  return (av.hat === "ears" ? hats.ears : "") +
+    F(GHOST, c) +
+    (av.hat !== "ears" ? hats[av.hat] || "" : "") +
+    P(ell(35, 48, 4.2, 2.4), BLUSH, 'opacity=".6"') + P(ell(65, 48, 4.2, 2.4), BLUSH, 'opacity=".6"') +
+    P(ell(41.5, 39, 2.6, 4), INKC) + P(ell(58.5, 39, 2.6, 4), INKC) +
+    P(ell(50, 49, 2, 2.6), INKC);
 }
+
+/* ---------- body builders ---------- */
+const body = ({ top, arm = top, leg, foot, belly }) =>
+  F(LEG_L, leg) + F(LEG_R, leg) + F(FOOT_L, foot) + F(FOOT_R, foot) +
+  F(ARM_L, arm) + F(ARM_R, arm) + F(TORSO, top) + (belly ? P(ell(50, 84, 9, 9), belly) : "");
 
 /* ---------- the 8 characters ---------- */
 const CHIBI = {
   /* girl with a bow and a dress */
   girl: (a) =>
-    F("M22 40C20 22 34 13 50 13C66 13 80 22 78 40C80 52 81 62 77 70Q72 72 68 66H32Q28 72 23 70C19 62 20 52 22 40Z", a.hair) +
-    LEGS(SKIN, a.accent) + ARMS(SKIN) +
-    F("M40 66H60Q64 78 70 92Q50 97 30 92Q36 78 40 66Z", a.outfit) +
-    F("M43 66Q46 71.5 50 67.5Q54 71.5 57 66Z", "#fff") + line("M33 89Q50 93.5 67 89", 1.2, "#fff") +
-    EARS + F(HEAD, SKIN) +
-    F("M22 40C21 24 34 15 50 15C66 15 79 24 78 40Q75 31 67 31Q60 34 52 30Q44 34 36 30Q28 32 22 40Z", a.hair) +
-    line("M40 22q4-3 9-3", 1.2, shade(a.hair, 0.35)) +
-    F("M67 21Q58 12 56 18Q56 25 67 21Z", a.accent) + F("M67 21Q76 12 78 18Q78 25 67 21Z", a.accent) + F(ell(67, 21, 2.6, 2.6), a.accent) +
-    humanFace(),
+    F("M50 13C31 13 21 24 20.5 37C16 45 15.5 57 18 66Q21 70 27 68H73Q79 70 82 66C84.5 57 84 45 79.5 37C79 24 69 13 50 13Z", a.hair) +
+    body({ top: a.outfit, arm: SKIN, leg: SKIN, foot: a.accent }) +
+    F("M37 63H63Q67 78 72 93Q50 99 28 93Q33 78 37 63Z", a.outfit) +
+    F("M43 63Q46 68.5 50 64.5Q54 68.5 57 63Z", "#fff") +
+    F(HEAD, SKIN) +
+    F("M50 15C33 15 24 25 22.5 38Q30 33 38 35Q44 30 50 34Q56 30 62 35Q70 33 77.5 38C76 25 67 15 50 15Z", a.hair) +
+    F(bowPath(50, BOW_Y_HEAD), a.accent) + F(ell(50, BOW_Y_HEAD, 2.6, 2.6), a.accent) +
+    face({ noseW: 2.4, noseH: 1.9 }),
 
   /* village boy in overalls */
   boy: (a) =>
-    LEGS(SKIN, "#8a5a36") + ARMS(SKIN) +
-    F(TORSO, a.shirt) +
-    F("M40 77H60L62 92Q50 95.5 38 92Z", a.outfit) +
-    limb("M42 77 40 66", a.outfit) + limb("M58 77 60 66", a.outfit) +
-    P(ell(42.5, 80, 1.4, 1.4), "#ffd36e") + P(ell(57.5, 80, 1.4, 1.4), "#ffd36e") +
-    F("M46 82h8v5h-8z", shade(a.outfit, -0.1), 'stroke-width="1.2"') +
-    EARS + F(HEAD, SKIN) +
-    F("M21 40C21 24 34 15 50 15C66 15 79 24 79 40Q75 33 69 33L66 27 61 31 55 26 50 30 44 26 39 31 34 27 31 33Q25 33 21 40Z", a.hair) +
-    humanFace(),
+    body({ top: a.shirt, arm: SKIN, leg: a.outfit, foot: "#8a5a36" }) +
+    F("M33 80H67Q69 86 69 91C69 96 66 98.5 62 98.5H38C34 98.5 31 96 31 91Q31 86 33 80Z", a.outfit) +
+    F("M40 80V65h5v15zM55 80V65h5v15z", a.outfit, 'stroke-width="1.4"') +
+    P(ell(42.5, 77, 1.5, 1.5), "#ffd36e") + P(ell(57.5, 77, 1.5, 1.5), "#ffd36e") +
+    F("M45.5 84h9v6h-9z", shade(a.outfit, -0.1), 'stroke-width="1.3"') +
+    F(HEAD, SKIN) +
+    F("M50 15C33 15 24 25 22.5 38Q27 35 31 36L34 30 39 35 44 28 50 34 56 28 61 35 66 30 69 36Q73 35 77.5 38C76 25 67 15 50 15Z", a.hair) +
+    face({ noseW: 2.4, noseH: 1.9 }),
 
   /* fairy girl (original design) */
   fairy: (a) =>
-    F("M44 72Q26 50 14 58Q8 72 24 77Q36 79 44 74Z", a.wings, 'fill-opacity=".75"') +
-    F("M56 72Q74 50 86 58Q92 72 76 77Q64 79 56 74Z", a.wings, 'fill-opacity=".75"') +
-    F("M45 77Q30 84 27 95Q34 100 41 92Q45 85 45 77Z", a.wings, 'fill-opacity=".75"') +
-    F("M55 77Q70 84 73 95Q66 100 59 92Q55 85 55 77Z", a.wings, 'fill-opacity=".75"') +
-    F("M22 40C20 22 34 13 50 13C66 13 80 22 78 40C81 56 82 70 77 80Q71 82 68 76Q66 70 64 66H36Q34 70 32 76Q29 82 23 80C18 70 19 56 22 40Z", a.hair) +
-    LEGS(SKIN, shade(a.outfit, -0.1)) + ARMS(SKIN) +
-    F("M40 66H60Q64 76 70 88Q65 93 60 89Q56 95 50 90Q44 95 40 89Q35 93 30 88Q36 76 40 66Z", a.outfit) +
-    EARS + F(HEAD, SKIN) +
-    F("M22 40C21 24 34 15 50 15C66 15 79 24 78 40Q71 28 54 29Q42 30 36 37Q28 34 22 40Z", a.hair) +
-    [[28, 22, "#ffb8cf"], [38, 16, "#fff4d6"], [50, 14, "#ffc9a8"], [62, 16, "#fff4d6"], [72, 22, "#ffb8cf"]]
-      .map(([x, y, c]) => F(ell(x, y, 3.4, 3.4), c, 'stroke-width="1.2"') + P(ell(x, y, 1.1, 1.1), "#f5c242")).join("") +
-    humanFace(),
+    F("M45 74Q26 50 13 58Q8 72 24 77Q36 79 45 76Z", a.wings, 'fill-opacity=".75"') +
+    F("M55 74Q74 50 87 58Q92 72 76 77Q64 79 55 76Z", a.wings, 'fill-opacity=".75"') +
+    F("M46 79Q30 85 27 96Q34 101 41 93Q45 86 46 79Z", a.wings, 'fill-opacity=".75"') +
+    F("M54 79Q70 85 73 96Q66 101 59 93Q55 86 54 79Z", a.wings, 'fill-opacity=".75"') +
+    F("M50 13C31 13 21 24 20.5 37C16 47 15.5 64 19 78Q24 83 29 79Q30 72 33 68H67Q70 72 71 79Q76 83 81 78C84.5 64 84 47 79.5 37C79 24 69 13 50 13Z", a.hair) +
+    body({ top: a.outfit, arm: SKIN, leg: SKIN, foot: shade(a.outfit, -0.12) }) +
+    F("M37 63H63Q67 75 72 88Q66 94 61 89Q56 95 50 90Q44 95 39 89Q34 94 28 88Q33 75 37 63Z", a.outfit) +
+    F(HEAD, SKIN) +
+    F("M50 15C33 15 24 25 22.5 38Q31 29 46 31Q61 31 77.5 38C76 25 67 15 50 15Z", a.hair) +
+    [[29, 22, "#ffb8cf"], [38.5, 16.5, "#fff4d6"], [50, 14.5, "#ffc9a8"], [61.5, 16.5, "#fff4d6"], [71, 22, "#ffb8cf"]]
+      .map(([x, y, c]) => F(ell(x, y, 3.4, 3.4), c, 'stroke-width="1.3"') + P(ell(x, y, 1.1, 1.1), "#f5c242")).join("") +
+    face({ noseW: 2.4, noseH: 1.9 }),
 
   /* elf boy (original design) */
   elf: (a) =>
-    LEGS("#9a7656", "#6e4a2e") +
-    limb("M39 70Q33 77 32 86", a.outfit) + limb("M61 70Q67 77 68 86", a.outfit) +
-    F(ell(32, 87, 2.8, 2.8), SKIN, 'stroke-width="1.3"') + F(ell(68, 87, 2.8, 2.8), SKIN, 'stroke-width="1.3"') +
-    F("M38 66H62Q66 80 67 94Q50 97 33 94Q34 80 38 66Z", a.outfit) +
-    F("M35 84H65v4H35z", "#7a5232", 'stroke-width="1.3"') + F("M47 83h6v6h-6z", "#ffd36e", 'stroke-width="1.2"') +
-    F("M24 37Q11 30 8 32Q11 43 24 50Z", SKIN) + F("M76 37Q89 30 92 32Q89 43 76 50Z", SKIN) +
+    body({ top: a.outfit, leg: "#9a7656", foot: "#6e4a2e" }) +
+    P(ell(25.5, 91.5, 3.4, 3.4), SKIN) + P(ell(74.5, 91.5, 3.4, 3.4), SKIN) +
+    F("M33 84H67v4.5H33z", "#7a5232", 'stroke-width="1.4"') + F("M47 83h6v6.5h-6z", "#ffd36e", 'stroke-width="1.3"') +
+    F("M23 40Q9 32 6 34Q9 46 21 52Z", SKIN) + F("M77 40Q91 32 94 34Q91 46 79 52Z", SKIN) +
     F(HEAD, SKIN) +
-    F("M22 40C22 28 32 22 50 22C68 22 78 28 78 40Q72 34 64 35L58 31 52 35 46 31 40 35Q30 34 22 40Z", a.hair) +
-    F("M20 33C22 16 36 9 50 9C64 9 74 15 79 23Q87 21 91 29Q89 35 83 32Q81 33 80 35Q50 27 20 33Z", a.outfit) +
+    F("M50 21C35 21 26 28 23.5 38Q30 34 37 35L42 31 47 35 52 31 57 35 63 31 66 35Q72 34 76.5 38C74 28 65 21 50 21Z", a.hair) +
+    F("M21.5 32C23.5 17 36 10 50 10C64 10 74 16 79 24Q87 22 91 30Q89 36 83 33Q81 34 80 36Q50 25 21.5 32Z", a.outfit) +
     F(ell(91, 30, 3.6, 3.6), "#fff3d6") +
-    humanFace(),
+    face({ noseW: 2.4, noseH: 1.9 }),
 
   /* corgi */
   corgi: (a) =>
-    LEGS(a.fur, "#fffaf4") + ARMS(a.fur) +
-    F(TORSO, a.fur) + P(ell(50, 82, 8, 8), "#fffaf4") +
-    kerchief("#7fb2ff") +
-    F("M27 32Q19 6 29 6Q37 8 43 20Z", a.fur) + P("M29 27Q24 11 30 11Q35 13 38 20Z", "#ffc8b8") +
-    F("M73 32Q81 6 71 6Q63 8 57 20Z", a.fur) + P("M71 27Q76 11 70 11Q65 13 62 20Z", "#ffc8b8") +
+    body({ top: a.fur, leg: a.fur, foot: "#fffaf4", belly: "#fffaf4" }) +
+    F(KERCHIEF, "#7fb2ff") + line("M42 65.5l3 3M48 67l3 3M54 66l3 3", 1.2, "#fff") +
+    F("M29 31Q21 5 31 6Q38 8 43.5 19Z", a.fur) + P("M31 26Q26 11 32 11Q36 13 39 19Z", "#ffc8b8") +
+    F("M71 31Q79 5 69 6Q62 8 56.5 19Z", a.fur) + P("M69 26Q74 11 68 11Q64 13 61 19Z", "#ffc8b8") +
     F(HEAD, a.fur) +
-    P("M50 24Q46 36 35 49Q38 65 50 65Q62 65 65 49Q54 36 50 24Z", "#fffaf4") +
-    animalFace("#5b3b2a"),
+    P("M50 23Q46 35 33 47Q32 62 50 63Q68 62 67 47Q54 35 50 23Z", "#fffaf4") +
+    face({ brow: shade(a.fur, -0.45) }),
 
   /* cat */
   cat: (a) =>
-    limb("M62 90Q82 92 78 72Q77 66 73 67", a.fur) +
-    LEGS(a.fur, "#fbf8ff") + ARMS(a.fur) +
-    F(TORSO, a.fur) + P(ell(50, 82, 8, 8), "#f6f2ff") +
-    line("M40 67Q50 71 60 67", 2.4, "#ff8fab") + F(ell(50, 71, 2.6, 2.6), "#ffd36e", 'stroke-width="1.2"') +
-    F("M26 32Q24 11 33 12Q39 15 43 22Z", a.fur) + P("M29 27Q28 16 33 17Q37 19 39 23Z", "#ffc4d6") +
-    F("M74 32Q76 11 67 12Q61 15 57 22Z", a.fur) + P("M71 27Q72 16 67 17Q63 19 61 23Z", "#ffc4d6") +
+    `<path d="M62 92Q82 94 79 74Q78 68 74 69" fill="none" stroke="${INKC}" stroke-width="10" stroke-linecap="round"/>` +
+    `<path d="M62 92Q82 94 79 74Q78 68 74 69" fill="none" stroke="${a.fur}" stroke-width="6" stroke-linecap="round"/>` +
+    body({ top: a.fur, leg: a.fur, foot: "#fbf8ff", belly: "#f6f2ff" }) +
+    line("M39 65Q50 69 61 65", 2.6, "#ff8fab") + F(ell(50, 69, 2.6, 2.6), "#ffd36e", 'stroke-width="1.2"') +
+    F("M27 33Q24 11 33 12Q39 15 43.5 21Z", a.fur) + P("M30 28Q28 16 33 17Q37 19 39.5 22Z", "#ffc4d6") +
+    F("M73 33Q76 11 67 12Q61 15 56.5 21Z", a.fur) + P("M70 28Q72 16 67 17Q63 19 60.5 22Z", "#ffc4d6") +
     F(HEAD, a.fur) +
-    line("M44 20q.5 4 1 6.5M50 19v7M56 20q-.5 4-1 6.5", 1.8, shade(a.fur, -0.22)) +
-    line("M30 50l-9-1.5M30 53.5l-9 1.5M70 50l9-1.5M70 53.5l9 1.5", 1, shade(a.fur, -0.35)) +
-    animalFace("#ff8fab"),
+    line("M44 21q.5 4 1 6.5M50 20v7M56 21q-.5 4-1 6.5", 1.8, shade(a.fur, -0.22)) +
+    line("M28 54l-9-1.5M28 57.5l-9 1.5M72 54l9-1.5M72 57.5l9 1.5", 1, shade(a.fur, -0.35)) +
+    face({ nose: "#ff8fab" }),
 
   /* black rabbit */
   rabbit: (a) =>
-    F(ell(63, 92, 5.5, 5.5), "#fff") +
-    LEGS(a.fur, shade(a.fur, 0.25)) + ARMS(a.fur) +
-    F(TORSO, a.fur) + P(ell(50, 82, 8, 8), shade(a.fur, 0.2)) +
-    kerchief("#c3a6ff") +
-    `<g transform="rotate(-9 39 14)">${F(ell(39, 12, 7, 17), a.fur)}${P(ell(39, 13, 3.2, 11.5), "#ffadc6")}</g>` +
-    `<g transform="rotate(9 61 14)">${F(ell(61, 12, 7, 17), a.fur)}${P(ell(61, 13, 3.2, 11.5), "#ffadc6")}</g>` +
-    F(HEAD, a.fur) + P(ell(50, 53, 11, 8), shade(a.fur, 0.25)) +
-    animalFace("#ffadc6", "white").replace(/stroke="#4a3833" stroke-width="1.4"/g, 'stroke="#f4eefc" stroke-width="1.4"'),
+    F(ell(62.5, 94, 5.5, 5.5), "#fff") +
+    body({ top: a.fur, leg: a.fur, foot: shade(a.fur, 0.25), belly: shade(a.fur, 0.2) }) +
+    F(KERCHIEF, "#c3a6ff") + line("M42 65.5l3 3M48 67l3 3M54 66l3 3", 1.2, "#fff") +
+    `<g transform="rotate(-9 40 15)">${F(ell(40, 11, 7, 15), a.fur)}${P(ell(40, 12, 3.2, 10), "#ffadc6")}</g>` +
+    `<g transform="rotate(9 60 15)">${F(ell(60, 11, 7, 15), a.fur)}${P(ell(60, 12, 3.2, 10), "#ffadc6")}</g>` +
+    F(HEAD, a.fur) + P(ell(50, 56, 11, 6.5), shade(a.fur, 0.22)) +
+    face({ white: true, nose: "#ffadc6", brow: shade(a.fur, 0.45) }),
 
   /* panda */
   panda: (a) =>
-    LEGS(a.fur, a.fur) + ARMS(a.fur) +
-    F(TORSO, "#ffffff") +
-    kerchief("#8fd6a8") +
-    F(ell(28, 23, 8, 8), a.fur) + F(ell(72, 23, 8, 8), a.fur) +
+    body({ top: "#ffffff", arm: a.fur, leg: a.fur, foot: a.fur }) +
+    F(KERCHIEF, "#8fd6a8") + line("M42 65.5l3 3M48 67l3 3M54 66l3 3", 1.2, "#fff") +
+    F(ell(29, 25, 8, 8), a.fur) + F(ell(71, 25, 8, 8), a.fur) +
     F(HEAD, "#ffffff") +
-    P("M36 44Q36 37 42 38Q47 40 46 46Q45 51 40 50Q36 49 36 44Z", a.fur) +
-    P("M64 44Q64 37 58 38Q53 40 54 46Q55 51 60 50Q64 49 64 44Z", a.fur) +
-    animalFace(a.fur, "white")
+    P("M33.5 48Q33.5 41 40 42Q45.5 43 45.5 49Q45.5 55.5 40 55Q33.5 54.5 33.5 48Z", a.fur) +
+    P("M66.5 48Q66.5 41 60 42Q54.5 43 54.5 49Q54.5 55.5 60 55Q66.5 54.5 66.5 48Z", a.fur) +
+    face({ white: true })
 };
 
 /* =========================================================
    BACK-VIEW SILHOUETTES (what you see in-game, walking away)
-   Flat pastel shapes + white outlines + soft white glow, like a
-   see-through "ghost" of the character. The Opacity setting fades it.
+   Same outlines as the front views, drawn as flat pastel shapes
+   with white lines and a soft white glow. Opacity setting fades it.
    ========================================================= */
 const LAV = "#a996f2";
 function mix(a, b, t) {
@@ -212,83 +214,48 @@ function backSVG(av) {
   };
   const L = (d, tone = T.light, extra = "") =>
     `<path d="${d}" fill="${tone}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
-  const line = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const body = (BACK[kind] || BACK.girl)(L, line, T, av);
+  const wl = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bod = (top = T.light, leg = T.light, arm = top) => L(LEG_L, leg) + L(LEG_R, leg) + L(ARM_L, arm) + L(ARM_R, arm) + L(TORSO, top);
+  const knot = (tone = T.light) => L("M50 64l-6-3.5v7zM50 64l6-3.5v7z", tone);
+  const shapes = {
+    ghost: () => (av.hat === "ears" ? L(GHOST_EARS, T.mid) : "") + L(GHOST) +
+      ({ bow: L(bowPath(50, BOW_Y_GHOST), T.mid) + L(ell(50, BOW_Y_GHOST, 2.6, 2.6), T.mid),
+         wizard: L(WIZARD_HAT, T.mid) + L(ell(50, 20, 29, 4.8), T.mid) }[av.hat] || ""),
+    girl: () => bod() + L("M37 63H63Q67 78 72 93Q50 99 28 93Q33 78 37 63Z") +
+      L("M50 13C31 13 21 24 20.5 37C16 45 15.5 57 18 66Q22 71 28 68Q34 72 40 68Q45 72 50 68Q55 72 60 68Q66 72 72 68Q78 71 82 66C84.5 57 84 45 79.5 37C79 24 69 13 50 13Z", T.mid) +
+      L(bowPath(50, BOW_Y_HEAD)) + L(ell(50, BOW_Y_HEAD, 2.6, 2.6)),
+    boy: () => bod(T.light, T.mid) + wl("M42 64 58 86M58 64 42 86") +
+      L("M40 70Q50 67 60 70L61 88Q50 91 39 88Z") + wl("M42 77H58") +
+      L("M50 15C33 15 23.5 25 22.5 38C19 45 18.5 53 20 59Q24 62 28 59Q33 63 38 59Q44 63 50 59Q56 63 62 59Q67 63 72 59Q76 62 80 59C81.5 53 81 45 77.5 38C76.5 25 67 15 50 15Z", T.mid) +
+      wl("M50 19Q47 24 50 29"),
+    fairy: () => bod() + L("M37 63H63Q67 75 72 88Q66 94 61 89Q56 95 50 90Q44 95 39 89Q34 94 28 88Q33 75 37 63Z") +
+      L("M50 13C31 13 21 24 20.5 37C16 47 15.5 64 19 78Q26 82 32 78Q38 82 44 78Q50 82 56 78Q62 82 68 78Q74 82 81 78C84.5 64 84 47 79.5 37C79 24 69 13 50 13Z", T.mid) +
+      [[29, 22], [38.5, 16.5], [50, 14.5], [61.5, 16.5], [71, 22]].map(([x, y]) => L(ell(x, y, 3.4, 3.4))).join("") +
+      `<g opacity=".7">${L("M50 74Q26 46 12 56Q8 74 30 78Q42 79 50 74Z", T.clear)}${L("M50 74Q74 46 88 56Q92 74 70 78Q58 79 50 74Z", T.clear)}
+        ${L("M50 78Q31 85 27 97Q34 102 42 94Q48 87 50 78Z", T.clear)}${L("M50 78Q69 85 73 97Q66 102 58 94Q52 87 50 78Z", T.clear)}</g>`,
+    elf: () => bod(T.light, T.mid) + wl("M33 86H67") +
+      L("M23 40Q9 32 6 34Q9 46 21 52ZM77 40Q91 32 94 34Q91 46 79 52Z") +
+      L("M50 16C33 16 24 26 23 37C19 43 17.5 50 18.5 56Q23 61 28 58Q34 62 39 58Q45 62 50 58Q55 62 61 58Q66 62 72 58Q77 61 81.5 56C82.5 50 81 43 77 37C76 26 67 16 50 16Z", T.mid) +
+      `<g transform="translate(100 0) scale(-1 1)">${L("M21.5 32C23.5 17 36 10 50 10C64 10 74 16 79 24Q87 22 91 30Q89 36 83 33Q81 34 80 36Q50 25 21.5 32Z", T.mid)}${L(ell(91, 30, 3.6, 3.6))}</g>`,
+    corgi: () => bod(T.mid, T.mid) + L(ell(50, 93, 6, 4.5)) + knot() +
+      L("M29 31Q21 5 31 6Q38 8 43.5 19ZM71 31Q79 5 69 6Q62 8 56.5 19Z", T.mid) + L(HEAD, T.mid),
+    cat: () => bod(T.mid, T.mid) + wl("M39 65Q50 69 61 65") +
+      L("M27 33Q24 11 33 12Q39 15 43.5 21ZM73 33Q76 11 67 12Q61 15 56.5 21Z", T.mid) + L(HEAD, T.mid) +
+      wl("M42 22q3 5 2 10M50 20v11M58 22q-3 5-2 10") +
+      `<path d="M50 92Q52 82 64 80Q73 78 70 68" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+       <path d="M50 92Q52 82 64 80Q73 78 70 68" fill="none" stroke="${T.mid}" stroke-width="6" stroke-linecap="round"/>`,
+    rabbit: () => bod(T.mid, T.mid) + knot() +
+      `<g transform="rotate(-9 40 15)">${L(ell(40, 11, 7, 15), T.mid)}</g><g transform="rotate(9 60 15)">${L(ell(60, 11, 7, 15), T.mid)}</g>` +
+      L(HEAD, T.mid) + L(ell(50, 91, 6, 6)),
+    panda: () => bod(T.light, T.mid, T.mid) + knot(T.mid) +
+      L(ell(29, 25, 8, 8) + ell(71, 25, 8, 8), T.mid) + L(HEAD) + L(ell(50, 92, 4.5, 4.5))
+  };
+  const art = (shapes[kind] || shapes.girl)();
   return `<svg viewBox="0 -6 100 128" xmlns="http://www.w3.org/2000/svg">
     <defs><filter id="${id}-glow" x="-30%" y="-30%" width="160%" height="160%">
       <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="d"/>
       <feGaussianBlur in="d" stdDeviation="2.2" result="b"/>
       <feFlood flood-color="#ffffff" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/>
       <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <g filter="url(#${id}-glow)">${body}</g></svg>`;
+    <g filter="url(#${id}-glow)">${art}</g></svg>`;
 }
-
-/* shared back-view shapes */
-const B_LEGS = "M42 90h6v17h-6zM52 90h6v17h-6zM37 110q0-5 7-5q5 0 5 5q0 3-6 3q-6 0-6-3zM51 110q0-5 5-5q7 0 7 5q0 3-6 3q-6 0-6-3z";
-const B_BEAN = "M39 66H61Q65 78 65 92Q50 96 35 92Q35 78 39 66Z";
-const B_ARMS = "M38 68Q31 76 30 87Q32 89 34 87Q35 78 41 72ZM62 68Q69 76 70 87Q68 89 66 87Q65 78 59 72Z";
-const B_HEAD = "M21 42C21 25 34 17 50 17C66 17 79 25 79 42C79 57 69 67 50 67C31 67 21 57 21 42Z";
-const B_KNOT = "M50 68l-6-3.5v7zM50 68l6-3.5v7z";
-
-const BACK = {
-  ghost: (L, line, T, av) => {
-    const extra = {
-      none: "",
-      bow: L("M50 16q-14-11-16 0q2 10 16 0q14 10 16 0q-2-11-16 0Z", T.mid),
-      ears: L("M26 32Q22 5 34 8Q41 11 45 16ZM74 32Q78 5 66 8Q59 11 55 16Z", T.mid),
-      wizard: L("M28 21Q28 8 40 4Q48 1 51-4Q53-6 55-3Q58 4 62 6Q72 10 72 21Q50 25 28 21Z", T.mid) + L("M20 21a30 5.5 0 1 0 60 0a30 5.5 0 1 0-60 0Z", T.mid)
-    };
-    return L("M50 9C31 9 23 27 23 50C23 72 18 88 13 104Q19 112 27 106Q34 112 42 106Q50 112 58 106Q66 112 73 106Q81 112 87 104C82 88 77 72 77 50C77 27 69 9 50 9Z", T.light) +
-      L("M24 60Q15 66 15 74Q19 77 24 72ZM76 60Q85 66 85 74Q81 77 76 72Z", T.light) +
-      (extra[av.hat] || "");
-  },
-
-  girl: (L, line, T) =>
-    L(B_LEGS) + L("M38 70Q50 65 62 70Q70 86 74 100Q50 108 26 100Q30 86 38 70Z") + L(B_ARMS) +
-    L("M20 40C18 22 33 13 50 13C67 13 82 22 80 40C82 54 82 64 78 72Q73 76 67 72Q60 77 50 73Q40 77 33 72Q27 76 22 72C18 64 18 54 20 40Z", T.mid) +
-    L("M50 28Q40 18 34 22Q31 30 38 33Q45 33 50 28Q55 33 62 33Q69 30 66 22Q60 18 50 28Z") +
-    L("M50 28Q45 37 41 46L45 47 50 34 55 47 59 46Q55 37 50 28Z") +
-    L("M47 28a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z"),
-
-  boy: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN) + L(B_ARMS) +
-    line("M42 67 58 88M58 67 42 88") +
-    L("M40 71Q50 68 60 71L61 88Q50 91 39 88Z") + line("M42 78H58") +
-    L("M23 37Q15 36 15 43Q15 50 23 50ZM77 37Q85 36 85 43Q85 50 77 50Z") +
-    L("M21 41C21 24 34 15 50 15C66 15 79 24 79 41C79 52 76 60 72 64Q67 60 61 65Q55 60 50 66Q45 60 39 65Q33 60 28 64C24 60 21 52 21 41Z", T.mid),
-
-  fairy: (L, line, T) =>
-    L(B_LEGS) + L("M38 70Q50 65 62 70Q66 80 72 92Q66 99 60 94Q56 102 50 96Q44 102 40 94Q34 99 28 92Q34 80 38 70Z") + L(B_ARMS) +
-    L("M20 40C18 22 33 13 50 13C67 13 82 22 80 40C83 56 84 72 79 82Q71 86 64 81Q57 86 50 82Q43 86 36 81Q29 86 21 82C16 72 17 56 20 40Z", T.mid) +
-    [28, 38, 50, 62, 72].map((x, i) => L(`M${x - 3.4} ${[22, 16, 14, 16, 22][i]}a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0Z`)).join("") +
-    `<g opacity=".7">${L("M50 74Q26 44 12 56Q8 74 30 78Q42 79 50 74Z", T.clear)}${L("M50 74Q74 44 88 56Q92 74 70 78Q58 79 50 74Z", T.clear)}
-      ${L("M50 76Q30 84 26 98Q34 104 42 94Q48 86 50 76Z", T.clear)}${L("M50 76Q70 84 74 98Q66 104 58 94Q52 86 50 76Z", T.clear)}</g>`,
-
-  elf: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN) + line("M35 90H65") + L(B_ARMS) +
-    L("M24 37Q11 30 8 32Q11 43 24 50ZM76 37Q89 30 92 32Q89 43 76 50Z") +
-    L("M21 41C21 24 34 15 50 15C66 15 79 24 79 41C79 52 76 60 72 64Q67 60 61 65Q55 60 50 66Q45 60 39 65Q33 60 28 64C24 60 21 52 21 41Z", T.mid) +
-    `<g transform="translate(96 2) scale(-.92 .92)">${L("M20 33C22 16 36 9 50 9C64 9 74 15 79 23Q87 21 91 29Q89 35 83 32Q81 33 80 35Q50 27 20 33Z", T.mid)}${L("M87.4 30a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0Z")}</g>`,
-
-  corgi: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) +
-    L("M44 91a6 4.5 0 1 0 12 0a6 4.5 0 1 0-12 0Z") + L(B_KNOT) +
-    L("M27 32Q19 6 29 6Q37 8 43 20ZM73 32Q81 6 71 6Q63 8 57 20Z", T.mid) + L(B_HEAD, T.mid),
-
-  cat: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) + line("M36 72Q50 77 64 72") +
-    L("M26 32Q24 11 33 12Q39 15 43 22ZM74 32Q76 11 67 12Q61 15 57 22Z", T.mid) + L(B_HEAD, T.mid) +
-    line("M42 22q3 5 2 10M50 20v11M58 22q-3 5-2 10") +
-    `<path d="M50 90Q52 80 64 78Q73 76 70 66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
-     <path d="M50 90Q52 80 64 78Q73 76 70 66" fill="none" stroke="${T.mid}" stroke-width="5" stroke-linecap="round"/>`,
-
-  rabbit: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN, T.mid) + L(B_ARMS, T.mid) + L(B_KNOT) +
-    `<g transform="rotate(-9 39 14)">${L("M32 12a7 17 0 1 0 14 0a7 17 0 1 0-14 0Z", T.mid)}</g><g transform="rotate(9 61 14)">${L("M54 12a7 17 0 1 0 14 0a7 17 0 1 0-14 0Z", T.mid)}</g>` +
-    L(B_HEAD, T.mid) + L("M44 90a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z"),
-
-  panda: (L, line, T) =>
-    L(B_LEGS, T.mid) + L(B_BEAN) + L(B_ARMS, T.mid) + L(B_KNOT, T.mid) +
-    L("M20 23a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM64 23a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z", T.mid) +
-    L(B_HEAD) + L("M45.5 90a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0Z")
-};

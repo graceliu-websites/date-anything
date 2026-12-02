@@ -8,27 +8,28 @@
    object into its own .json file and load it with fetch().
    ========================================================= */
 
-/* Default accessibility settings. "Reset to defaults" goes back to these.
-   Defaults lean comfortable: steady cam ON, motion blur OFF, strobe removed. */
+/* Default settings. "Reset to defaults" goes back to these.
+   Every accessibility option starts OFF (a standard game experience);
+   players switch on what they need and press Save. */
 const DEFAULT_SETTINGS = {
-  "version": 1,
+  "version": 2,
   "camera": {
-    "speed": 4,            // 1 (slow) – 10 (fast): turning speed + how quickly the camera follows
+    "speed": 5,            // 1 (slow) – 10 (fast): turning speed + how quickly the camera follows
     "pov": "center",       // "left" shoulder | "center" (top of head) | "right" shoulder
     "height": 0,           // -100 (lower) – 100 (higher) offset
     "distance": 260,       // 140 (close) – 420 (far) behind the avatar
     "zoom": 100,           // 70 (wide) – 140 (zoomed in), percent
-    "steadyCam": true,     // no head-bob, extra smoothing
-    "motionBlur": false    // blur while moving
+    "steadyCam": false,    // ON = no head-bob, extra smoothing
+    "motionBlur": false    // ON = blur while moving
   },
   "avatar": {
-    "enabled": true,       // false = classic first-person view
-    "opacity": 50,         // 20 – 100 percent
+    "enabled": false,      // ON = see-through ghost avatar; OFF = classic first-person view
+    "opacity": 50,         // 20 – 100 percent (used when the avatar is on)
     "character": "sheet"   // id from AVATARS below
   },
   "lighting": {
     "brightness": 100,     // 50 (dim) – 150 (bright), percent
-    "removeStrobe": true   // replace flashing effects with a slow, steady glow
+    "removeStrobe": false  // ON = replace flashing effects with a slow, steady glow
   }
 };
 

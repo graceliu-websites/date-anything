@@ -10,7 +10,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 /* Merge saved values onto defaults so new settings added later still get a value */
 function mergeDefaults(saved) {
-  const out = clone(DEFAULT_SETTINGS);
+  const out = clone(DEFAULT_SETTINGS);   // includes the current "version"
   if (!saved || typeof saved !== "object") return out;
   for (const group of ["camera", "avatar", "lighting"]) {
     if (saved[group]) {
@@ -27,7 +27,11 @@ function mergeDefaults(saved) {
 function safeLoad() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? mergeDefaults(JSON.parse(raw)) : null;
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    // settings saved by an older version of the game are ignored, so the new defaults apply
+    if (saved.version !== DEFAULT_SETTINGS.version) return null;
+    return mergeDefaults(saved);
   } catch (e) { return null; }
 }
 function safeSave(obj) {

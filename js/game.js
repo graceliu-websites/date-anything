@@ -173,7 +173,10 @@ function blocked(x, z) {
 }
 function updatePlayer(dt) {
   const c = Settings.current.camera;
-  const turnSpeed = (30 + c.speed * 14) / DEG;          // speed 1 → 44°/s, 10 → 170°/s
+  // Curved scale: gentle steps at the slow end, bigger steps at the fast end.
+  // speed 1 → 10°/s (very slow), 5 → ~35°/s, 10 → 170°/s
+  const SLOWEST_TURN = 10, FASTEST_TURN = 170;
+  const turnSpeed = (SLOWEST_TURN * Math.pow(FASTEST_TURN / SLOWEST_TURN, (c.speed - 1) / 9)) / DEG;
   const p = state.player, k = state.keys;
   if (k.has("turnL")) p.yaw -= turnSpeed * dt;
   if (k.has("turnR")) p.yaw += turnSpeed * dt;
@@ -206,7 +209,8 @@ let prevCam = null;
 function updateCamera(dt) {
   const S = Settings.current, c = S.camera, p = state.player, cam = state.cam;
   // how quickly the camera catches up: slower speed + steady cam = calmer
-  let rate = 1.5 + c.speed * 0.9;
+  // same curve for how fast the camera catches up: speed 1 → very lazy, 10 → snappy
+  let rate = 0.5 * Math.pow(10.5 / 0.5, (c.speed - 1) / 9);
   if (c.steadyCam) rate *= 0.6;
   const k = 1 - Math.exp(-rate * dt);
 
